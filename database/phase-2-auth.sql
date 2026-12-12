@@ -137,7 +137,7 @@ begin
     raise exception 'Invitation use limit must be between 1 and 50.';
   end if;
 
-  generated_code := upper(encode(gen_random_bytes(6), 'hex'));
+  generated_code := upper(left(replace(gen_random_uuid()::text, '-', ''), 12));
   insert into public.invitations (code, created_by, max_uses, expires_at)
   values (generated_code, auth.uid(), p_max_uses, p_expires_at);
   return generated_code;
