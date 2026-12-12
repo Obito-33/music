@@ -43,8 +43,9 @@ Add your Supabase project URL and public anon/publishable key to `.env` to conne
 4. In Supabase Dashboard > Authentication > Users, create your first owner account.
 5. Run `database/phase-2-auth.sql` in SQL Editor.
 6. In that migration, uncomment the final admin bootstrap UPDATE and replace `YOUR_OWNER_EMAIL` with your owner email, then run that UPDATE once.
-7. Enable email confirmation if desired. Keep public signups constrained by the database invitation trigger; do not disable that trigger.
-8. Sign in to TysonMusic, call the `tysonmusic_create_invitation` RPC as the owner, then share the generated code with friends.
+7. Run `database/phase-3-security.sql` to restrict friend-request responses to the recipient.
+8. Enable email confirmation if desired. Keep public signups constrained by the database invitation trigger; do not disable that trigger.
+9. Sign in to TysonMusic, call the `tysonmusic_create_invitation` RPC as the owner, then share the generated code with friends.
 
 The schema is an initial baseline. Review and test every RLS policy before production use; admin operations and invite redemption must run through trusted server-side code or carefully designed SECURITY DEFINER functions.
 
@@ -59,7 +60,7 @@ The schema is an initial baseline. Review and test every RLS policy before produ
 
 ## Deployment
 
-The frontend can be deployed to Cloudflare Pages. Build command: `npm run build`; output directory: `dist`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as build environment variables.
+The frontend is deployed to GitHub Pages from the `main` branch using `.github/workflows/deploy.yml`. The Vite base path is `/music/`. The workflow runs `npm install`, `npm run build`, then publishes `dist`. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as GitHub Actions repository secrets and map them into the build step when you connect Supabase.
 
 A static frontend deployment does not host the music server. Navidrome and the secure streaming API require an always-on server and protected network access.
 
@@ -70,6 +71,8 @@ A static frontend deployment does not host the music server. Navidrome and the s
 - [x] Supabase client scaffold
 - [x] Initial SQL schema and RLS baseline
 - [x] Invite-only signup and profile trigger migration
+- [x] Friendship response RLS hardening migration
+- [x] GitHub Pages build-and-deploy workflow
 - [x] Supabase sign-in / invite registration UI
 - [ ] Supabase project connection and live auth verification
 - [ ] Invite-only registration and friend management
