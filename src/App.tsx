@@ -29,6 +29,8 @@ export default function App() {
   const [showUpload, setShowUpload] = useState(false)
   const [showPlaylist, setShowPlaylist] = useState(false)
   const [playlistName, setPlaylistName] = useState('')
+  const [playlistMessage, setPlaylistMessage] = useState('')
+  const [savedPlaylists, setSavedPlaylists] = useState<{id:string;name:string;visibility:string}[]>([])
   const [playlistVisibility, setPlaylistVisibility] = useState<'public' | 'private'>('private')
   const [playbackRate, setPlaybackRate] = useState(1)
   const [showRoom, setShowRoom] = useState(false)
@@ -109,6 +111,19 @@ export default function App() {
     playTrack(next)
   }
   const toggleLike = (id: string) => setLiked(v => v.includes(id) ? v.filter(x => x !== id) : [...v, id])
+  const savePlaylist = async () => {
+    const name = playlistName.trim()
+    if (!name) { setPlaylistMessage('Enter a playlist name.'); return }
+    if (!supabase || !authUser) { setPlaylistMessage('Sign in and connect Supabase to save playlists.'); return }
+    const { data, error } = await supabase.from('playlists')
+      .insert({ owner_id: authUser.id, name, visibility: playlistVisibility })
+      .select('id,name,visibility').single()
+    if (error) { setPlaylistMessage(error.message); return }
+    setSavedPlaylists(value => [data, ...value])
+    setPlaylistName('')
+    setPlaylistMessage('Playlist created successfully.')
+    setShowPlaylist(false)
+  }
   const uploadFiles = (files: FileList | null) => {
     if (!files) return
     const accepted = Array.from(files).filter(f => f.type.startsWith('audio/'))
@@ -181,7 +196,7 @@ export default function App() {
       <div className="side-label">YOUR SPACE</div>
       <nav>{navItems.map(({ label, icon: Icon }) => <button key={label} className={activeNav === label ? 'nav-item active' : 'nav-item'} onClick={() => { setActiveNav(label); setMobileMenu(false) }}><Icon size={18}/>{label}</button>)}</nav>
       <div className="side-divider"/>
-      <div className="side-heading"><span className="side-label">PLAYLISTS</span><button className="icon-button tiny" aria-label="Create playlist" onClick={() => setShowPlaylist(true)}><Plus size={16}/></button></div>
+      <div className="side-heading"><span className="side-label">PLAYLISTS</span><button className="icon-button tiny" aria-label="Create playlist" onClick={() => { setPlaylistMessage(''); setShowPlaylist(true) }}><Plus size={16}/></button></div>
       {['Made for the moment', 'Tamil favourites', 'Sunday reset'].map((name, i) => <button className="playlist-link" key={name} onClick={() => setActiveNav('Your Library')}><span className={`playlist-dot dot-${i}`}/>{name}</button>)}
       <div className="sidebar-bottom"><div className="friends-card"><div className="friends-icon"><Users size={17}/></div><div><strong>Your circle</strong><span>Music is better together</span></div><button aria-label="Open listening room" onClick={createRoom}><Plus size={16}/></button></div><button className="nav-item muted" onClick={() => setShowAuth(true)}><Settings2 size={18}/>{authUser ? 'Account' : 'Sign in'}</button></div>
     </aside>
@@ -230,7 +245,7 @@ export default function App() {
 
     {showUpload && <div className="modal-backdrop" onClick={() => setShowUpload(false)}><div className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">BUILD YOUR LIBRARY</div><h2>Add music</h2></div><button className="icon-button" onClick={() => setShowUpload(false)}><X size={19}/></button></div><button className="upload-drop" onClick={() => fileRef.current?.click()}><Upload size={25}/><strong>Choose audio files</strong><span>Pick audio files from this device. Local preview only in this first build.</span><small>MP3 · WAV · FLAC · M4A · OGG (browser support varies)</small></button><p className="modal-hint">Uploads are not yet sent to a shared server. Cloud music uploads will be enabled after the secure music backend is connected.</p></div></div>}
 
-    {showPlaylist && <div className="modal-backdrop" onClick={() => setShowPlaylist(false)}><div className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">YOUR COLLECTION</div><h2>New playlist</h2></div><button className="icon-button" onClick={() => setShowPlaylist(false)}><X size={19}/></button></div><label className="field-label">Playlist name<input value={playlistName} onChange={e => setPlaylistName(e.target.value)} maxLength={80} placeholder="Tamil favourites"/></label><label className="field-label">Visibility<select value={playlistVisibility} onChange={e => setPlaylistVisibility(e.target.value as 'public' | 'private')}><option value="private">Private · only me</option><option value="public">Public · all users</option></select></label><button className="primary-button full-button" onClick={() => { if (!playlistName.trim()) return; setPlaylist(v => [...v, current]); setPlaylistName(''); setShowPlaylist(false) }}>Create playlist</button></div></div>}
+    {showPlaylist && <div className="modal-backdrop" onClick={() => setShowPlaylist(false)}><div className="modal" onClick={e => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">YOUR COLLECTION</div><h2>New playlist</h2></div><button className="icon-button" onClick={() => setShowPlaylist(false)}><X size={19}/></button></div><label className="field-label">Playlist name<input value={playlistName} onChange={e => setPlaylistName(e.target.value)} maxLength={80} placeholder="Tamil favourites"/></label><label className="field-label">Visibility<select value={playlistVisibility} onChange={e => setPlaylistVisibility(e.target.value as 'public' | 'private')}><option value="private">Private · only me</option><option value="public">Public · all users</option></select></label><button className="primary-button full-button" onClick={savePlaylist}>Create playlist</button></div></div>}
     {showRoom && <div className="modal-backdrop" onClick={() => setShowRoom(false)}><div className="modal room-modal" onClick={e => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow"><Radio size={13}/> LISTEN TOGETHER</div><h2>Your room is ready</h2></div><button className="icon-button" onClick={() => setShowRoom(false)}><X size={19}/></button></div><div className="room-code">{roomCode}</div><p className="modal-hint">This is a preview room code. Live shared rooms will activate when the Supabase realtime backend is configured.</p><button className="primary-button full-button" onClick={() => navigator.clipboard?.writeText(roomCode)}><Share2 size={16}/> Copy room code</button></div></div>}
 
     {showAuth && <div className="modal-backdrop" onClick={() => setShowAuth(false)}><div className="modal auth-modal" onClick={e => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">WELCOME TO YOUR CIRCLE</div><h2>{authUser ? 'Your account' : authMode === 'signup' ? 'Join TysonMusic' : 'Sign in'}</h2></div><button className="icon-button" onClick={() => setShowAuth(false)}><X size={19}/></button></div>{authUser ? <><p className="modal-hint">Signed in as <strong>{authUser.email}</strong></p><button className="secondary-button full-button" onClick={handleSignOut}>Sign out</button></> : <><div className="auth-tabs"><button className={authMode === 'signin' ? 'active' : ''} onClick={() => { setAuthMode('signin'); setAuthMessage('') }}>Sign in</button><button className={authMode === 'signup' ? 'active' : ''} onClick={() => { setAuthMode('signup'); setAuthMessage('') }}>Join with invite</button></div>{authMode === 'signup' && <><label className="field-label">Invite code<input value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} placeholder="Your invitation code" autoComplete="off"/></label><label className="field-label">Username<input value={username} onChange={e => setUsername(e.target.value)} placeholder="3–24 characters" autoComplete="username"/></label></>}<label className="field-label">Email<input value={email} onChange={e => setEmail(e.target.value)} type="email" placeholder="you@example.com" autoComplete="email"/></label><label className="field-label">Password<input value={password} onChange={e => setPassword(e.target.value)} type="password" placeholder="At least 8 characters" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}/></label><button className="primary-button full-button" onClick={handleAuth} disabled={authBusy}>{authBusy ? 'Please wait…' : <><LogIn size={16}/> {authMode === 'signup' ? 'Create account' : 'Continue'}</>}</button></>}{authMessage && <p className="auth-message">{authMessage}</p>}<p className="modal-hint">{isSupabaseConfigured ? 'Private, invitation-only accounts. A valid invitation is required to join.' : 'Connect your Supabase project to enable accounts.'}</p><p className="keyboard-help">SHORTCUTS&nbsp;&nbsp; SPACE Play/Pause · ← → Change track · L Like · / Search</p></div></div>}
