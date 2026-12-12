@@ -34,7 +34,11 @@ Add your Supabase project URL and public anon/publishable key to `.env` to conne
 1. Create a Supabase project.
 2. Open SQL Editor.
 3. Run `database/schema.sql`.
-4. Configure invite-only signup and a server-side invite redemption flow before inviting friends.
+4. In Supabase Dashboard > Authentication > Users, create your first owner account.
+5. Run `database/phase-2-auth.sql` in SQL Editor.
+6. In that migration, uncomment the final admin bootstrap UPDATE and replace `YOUR_OWNER_EMAIL` with your owner email, then run that UPDATE once.
+7. Enable email confirmation if desired. Keep public signups constrained by the database invitation trigger; do not disable that trigger.
+8. Sign in to TysonMusic, call the `tysonmusic_create_invitation` RPC as the owner, then share the generated code with friends.
 
 The schema is an initial baseline. Review and test every RLS policy before production use; admin operations and invite redemption must run through trusted server-side code or carefully designed SECURITY DEFINER functions.
 
@@ -59,7 +63,9 @@ A static frontend deployment does not host the music server. Navidrome and the s
 - [x] Local audio preview
 - [x] Supabase client scaffold
 - [x] Initial SQL schema and RLS baseline
-- [ ] Supabase project connection and auth flow
+- [x] Invite-only signup and profile trigger migration
+- [x] Supabase sign-in / invite registration UI
+- [ ] Supabase project connection and live auth verification
 - [ ] Invite-only registration and friend management
 - [ ] Secure music API + Navidrome integration
 - [ ] Shared uploads and moderation

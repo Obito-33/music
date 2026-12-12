@@ -5,6 +5,7 @@ import {
   Share2, SkipBack, SkipForward, Sparkles, Upload, Users, Volume2, X
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import type { User } from '@supabase/supabase-js'
 
 type Track = { id: string; title: string; artist: string; album: string; duration: string; color: string; src?: string; file?: File }
 const seedTracks: Track[] = [
@@ -33,6 +34,11 @@ export default function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [authMessage, setAuthMessage] = useState('')
+  const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin')
+  const [inviteCode, setInviteCode] = useState('')
+  const [username, setUsername] = useState('')
+  const [authUser, setAuthUser] = useState<User | null>(null)
+  const [authBusy, setAuthBusy] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const [volume, setVolume] = useState(72)
   const [mobileMenu, setMobileMenu] = useState(false)
@@ -45,6 +51,13 @@ export default function App() {
       : tracks
     return base.filter(t => `${t.title} ${t.artist} ${t.album}`.toLowerCase().includes(query.toLowerCase()))
   }, [activeNav, liked, playlist, query, tracks])
+
+  useEffect(() => {
+    if (!supabase) return
+    void supabase.auth.getSession().then(({ data }) => setAuthUser(data.session?.user ?? null))
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setAuthUser(session?.user ?? null))
+    return () => listener.subscription.unsubscribe()
+  }, [])
 
   useEffect(() => {
     if (!playing || current.src) return
@@ -87,8 +100,35 @@ export default function App() {
   const handleAuth = async () => {
     setAuthMessage('')
     if (!supabase) { setAuthMessage('Connect Supabase first: add your project URL and anon key to .env.'); return }
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    setAuthMessage(error ? error.message : 'Signed in successfully.')
+    if (!email.trim() || !password) { setAuthMessage('Enter your email and password.'); return }
+    if (authMode === 'signup' && (!inviteCode.trim() || !username.trim())) { setAuthMessage('Invite code and username are required.'); return }
+    setAuthBusy(true)
+    try {
+      if (authMode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { data: { invite_code: inviteCode.trim().toUpperCase(), username: username.trim(), display_name: username.trim() } },
+        })
+        if (error) throw error
+        if (data.session) setAuthMessage('Account created. You are signed in.')
+        else setAuthMessage('Account created. Check your email to confirm it, then sign in.')
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        if (error) throw error
+        setAuthMessage('Signed in successfully.')
+      }
+    } catch (error) {
+      setAuthMessage(error instanceof Error ? error.message : 'Authentication failed. Please try again.')
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+  const handleSignOut = async () => {
+    if (!supabase) return
+    const { error } = await supabase.auth.signOut()
+    setAuthMessage(error ? error.message : 'Signed out.')
+    if (!error) setAuthUser(null)
   }
   const createRoom = () => {
     const code = Math.random().toString(36).slice(2, 8).toUpperCase()
@@ -114,7 +154,7 @@ export default function App() {
       <div className="side-divider"/>
       <div className="side-heading"><span className="side-label">PLAYLISTS</span><button className="icon-button tiny" aria-label="Create playlist" onClick={() => setPlaylist(v => [...v, current])}><Plus size={16}/></button></div>
       {['Made for the moment', 'Tamil favourites', 'Sunday reset'].map((name, i) => <button className="playlist-link" key={name} onClick={() => setActiveNav('Your Library')}><span className={`playlist-dot dot-${i}`}/>{name}</button>)}
-      <div className="sidebar-bottom"><div className="friends-card"><div className="friends-icon"><Users size={17}/></div><div><strong>Your circle</strong><span>Music is better together</span></div><button aria-label="Open listening room" onClick={createRoom}><Plus size={16}/></button></div><button className="nav-item muted" onClick={() => setShowAuth(true)}><Settings2 size={18}/>Account & settings</button></div>
+      <div className="sidebar-bottom"><div className="friends-card"><div className="friends-icon"><Users size={17}/></div><div><strong>Your circle</strong><span>Music is better together</span></div><button aria-label="Open listening room" onClick={createRoom}><Plus size={16}/></button></div><button className="nav-item muted" onClick={() => setShowAuth(true)}><Settings2 size={18}/>{authUser ? 'Account' : 'Sign in'}</button></div>
     </aside>
 
     <main className="main-area">
@@ -122,7 +162,7 @@ export default function App() {
         <button className="mobile-menu icon-button" onClick={() => setMobileMenu(v => !v)} aria-label="Toggle menu"><Menu size={20}/></button>
         <div className="history-arrows"><button className="icon-button" onClick={() => setActiveNav('Home')} aria-label="Home"><ChevronDown className="back-chevron" size={18}/></button><button className="icon-button" onClick={() => setActiveNav('Discover')} aria-label="Discover"><ChevronDown className="forward-chevron" size={18}/></button></div>
         <label className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="What do you want to listen to?"/>{query && <button onClick={() => setQuery('')} aria-label="Clear search"><X size={15}/></button>}</label>
-        <div className="top-actions"><button className="room-top-button" onClick={createRoom}><Radio size={16}/> Listen together</button><button className="avatar-button" onClick={() => setShowAuth(true)}>J</button></div>
+        <div className="top-actions"><button className="room-top-button" onClick={createRoom}><Radio size={16}/> Listen together</button><button className="avatar-button" onClick={() => setShowAuth(true)}>{authUser?.email?.[0]?.toUpperCase() ?? 'J'}</button></div>
       </header>
 
       <div className="content-scroll">
@@ -163,6 +203,6 @@ export default function App() {
 
     {showRoom && <div className="modal-backdrop" onClick={() => setShowRoom(false)}><div className="modal room-modal" onClick={e => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow"><Radio size={13}/> LISTEN TOGETHER</div><h2>Your room is ready</h2></div><button className="icon-button" onClick={() => setShowRoom(false)}><X size={19}/></button></div><div className="room-code">{roomCode}</div><p className="modal-hint">This is a preview room code. Live shared rooms will activate when the Supabase realtime backend is configured.</p><button className="primary-button full-button" onClick={() => navigator.clipboard?.writeText(roomCode)}><Share2 size={16}/> Copy room code</button></div></div>}
 
-    {showAuth && <div className="modal-backdrop" onClick={() => setShowAuth(false)}><div className="modal auth-modal" onClick={e => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">WELCOME TO YOUR CIRCLE</div><h2>Sign in</h2></div><button className="icon-button" onClick={() => setShowAuth(false)}><X size={19}/></button></div><label className="field-label">Email<input value={email} onChange={e => setEmail(e.target.value)} type="email" placeholder="you@example.com"/></label><label className="field-label">Password<input value={password} onChange={e => setPassword(e.target.value)} type="password" placeholder="Your password"/></label><button className="primary-button full-button" onClick={handleAuth}><LogIn size={16}/> Continue</button>{authMessage && <p className="auth-message">{authMessage}</p>}<p className="modal-hint">{isSupabaseConfigured ? 'Supabase connected. Account creation and invite-only access will be added with the database policies.' : 'Authentication is not connected yet. Add Supabase credentials to enable sign-in.'}</p></div></div>}
+    {showAuth && <div className="modal-backdrop" onClick={() => setShowAuth(false)}><div className="modal auth-modal" onClick={e => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">WELCOME TO YOUR CIRCLE</div><h2>{authUser ? 'Your account' : authMode === 'signup' ? 'Join TysonMusic' : 'Sign in'}</h2></div><button className="icon-button" onClick={() => setShowAuth(false)}><X size={19}/></button></div>{authUser ? <><p className="modal-hint">Signed in as <strong>{authUser.email}</strong></p><button className="secondary-button full-button" onClick={handleSignOut}>Sign out</button></> : <><div className="auth-tabs"><button className={authMode === 'signin' ? 'active' : ''} onClick={() => { setAuthMode('signin'); setAuthMessage('') }}>Sign in</button><button className={authMode === 'signup' ? 'active' : ''} onClick={() => { setAuthMode('signup'); setAuthMessage('') }}>Join with invite</button></div>{authMode === 'signup' && <><label className="field-label">Invite code<input value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} placeholder="Your invitation code" autoComplete="off"/></label><label className="field-label">Username<input value={username} onChange={e => setUsername(e.target.value)} placeholder="3–24 characters" autoComplete="username"/></label></>}<label className="field-label">Email<input value={email} onChange={e => setEmail(e.target.value)} type="email" placeholder="you@example.com" autoComplete="email"/></label><label className="field-label">Password<input value={password} onChange={e => setPassword(e.target.value)} type="password" placeholder="At least 8 characters" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}/></label><button className="primary-button full-button" onClick={handleAuth} disabled={authBusy}>{authBusy ? 'Please wait…' : <><LogIn size={16}/> {authMode === 'signup' ? 'Create account' : 'Continue'}</>}</button></>}{authMessage && <p className="auth-message">{authMessage}</p>}<p className="modal-hint">{isSupabaseConfigured ? 'Private, invitation-only accounts. A valid invitation is required to join.' : 'Connect your Supabase project to enable accounts.'}</p></div></div>}
   </div>
 }
