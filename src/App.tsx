@@ -107,10 +107,16 @@ export default function App() {
   const uploadFiles = (files: FileList | null) => {
     if (!files) return
     const accepted = Array.from(files).filter(f => f.type.startsWith('audio/'))
-    const added = accepted.map((file, i) => {
-      const title = file.name.replace(/\.[^.]+$/, '')
-      return { id: `local-${Date.now()}-${i}`, title, artist: 'Your uploads', album: 'Local files', duration: '—', color: ['violet','blue','green','amber'][i % 4], src: URL.createObjectURL(file), file }
-    } satisfies Track)
+    const added: Track[] = accepted.map((file, i) => ({
+      id: `local-${Date.now()}-${i}`,
+      title: file.name.replace(/\.[^.]+$/, ''),
+      artist: 'Your uploads',
+      album: 'Local files',
+      duration: '—',
+      color: ['violet', 'blue', 'green', 'amber'][i % 4],
+      src: URL.createObjectURL(file),
+      file,
+    }))
     setTracks(v => [...added, ...v])
     if (added[0]) playTrack(added[0])
     setShowUpload(false)
