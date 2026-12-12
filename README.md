@@ -13,7 +13,7 @@ Palette exploration and contrast tools: [Coolors](https://coolors.co) · [Coolor
 This commit establishes the web application foundation:
 - Responsive React + TypeScript interface
 - Music discovery shell, library, favourites and player controls
-- Local audio-file preview (files stay in the browser; not uploaded)
+- Local audio-file preview, plus private cloud upload/playback when Supabase and Phase 4 storage migration are configured
 - Initial Supabase client wiring
 - Initial PostgreSQL schema with conservative Row Level Security
 - Repository layout ready for the secure music API and Android packaging
@@ -44,8 +44,10 @@ Add your Supabase project URL and public anon/publishable key to `.env` to conne
 5. Run `database/phase-2-auth.sql` in SQL Editor.
 6. In that migration, uncomment the final admin bootstrap UPDATE and replace `YOUR_OWNER_EMAIL` with your owner email, then run that UPDATE once.
 7. Run `database/phase-3-security.sql` to restrict friend-request responses to the recipient.
-8. Enable email confirmation if desired. Keep public signups constrained by the database invitation trigger; do not disable that trigger.
-9. Sign in to TysonMusic, call the `tysonmusic_create_invitation` RPC as the owner, then share the generated code with friends.
+8. Run `database/phase-4-music-library.sql` to create the private `music-files` bucket, upload/download policies, and public-playlist visibility rules. This step is required for cloud audio uploads.
+9. Enable email confirmation if desired. Keep public signups constrained by the database invitation trigger; do not disable that trigger.
+10. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the GitHub repository Actions secrets (Settings → Secrets and variables → Actions) so the deployed frontend can connect to Supabase. Never add the service-role key.
+11. Sign in to TysonMusic, call the `tysonmusic_create_invitation` RPC as the owner, then share the generated code with friends.
 
 The schema is an initial baseline. Review and test every RLS policy before production use; admin operations and invite redemption must run through trusted server-side code or carefully designed SECURITY DEFINER functions.
 
@@ -78,7 +80,8 @@ A static frontend deployment does not host the music server. Navidrome and the s
 - [ ] Invite-only registration and friend management
 - [ ] Secure music API + Navidrome integration
 - [ ] Shared uploads and moderation
-- [ ] Persistent playlists and history
+- [x] Persistent playlist creation and private cloud music library (requires Supabase migrations and credentials)
+- [ ] Persistent listening history and playlist-track management
 - [ ] Real synchronized listening rooms
 - [ ] Admin dashboard
 - [ ] Capacitor Android app and background playback
