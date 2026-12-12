@@ -78,7 +78,7 @@ export default function App() {
       const target = event.target as HTMLElement | null
       const typing = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable
       if (typing || event.altKey || event.ctrlKey || event.metaKey) return
-      if (event.code === 'Space') { event.preventDefault(); setPlaying(value => !value) }
+      if (event.code === 'Space') { event.preventDefault(); if (current.src) setPlaying(value => !value); else setShowUpload(true) }
       else if (event.key === 'ArrowRight') { event.preventDefault(); nextTrack(1) }
       else if (event.key === 'ArrowLeft') { event.preventDefault(); nextTrack(-1) }
       else if (event.key.toLowerCase() === 'l') toggleLike(current.id)
