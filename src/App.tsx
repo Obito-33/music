@@ -110,7 +110,7 @@ export default function App() {
     const added = accepted.map((file, i) => {
       const title = file.name.replace(/\.[^.]+$/, '')
       return { id: `local-${Date.now()}-${i}`, title, artist: 'Your uploads', album: 'Local files', duration: '—', color: ['violet','blue','green','amber'][i % 4], src: URL.createObjectURL(file), file }
-    } satisfies Track[])
+    } satisfies Track)
     setTracks(v => [...added, ...v])
     if (added[0]) playTrack(added[0])
     setShowUpload(false)
