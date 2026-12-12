@@ -2,6 +2,12 @@
 
 A private music home for your circle. Built for independent listening, shared playlists and synchronized listening rooms.
 
+## Visual design system
+
+The interface uses a Coolors-inspired Aurora palette: Midnight Navy `#080D18`, Deep Blue `#1C2541`, Tufts Blue `#3C91E6`, Tiffany Teal `#5BC0BE`, and Ice White `#F4F7FB`, with an aqua gradient for primary actions. CSS includes responsive glass surfaces, layered gradients, hover motion, reduced-motion support, and mobile layouts. Keyboard shortcuts: Space (play/pause), Left/Right (previous/next), L (like), `/` (focus search).
+
+Palette exploration and contrast tools: [Coolors](https://coolors.co) · [Coolors contrast checker](https://coolors.co/contrast-checker)
+
 ## Current milestone
 
 This commit establishes the web application foundation:
