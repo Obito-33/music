@@ -140,6 +140,7 @@ alter table public.invitations enable row level security;
 alter table public.friendships enable row level security;
 alter table public.artists enable row level security;
 alter table public.albums enable row level security;
+alter table public.albums enable row level security;
 alter table public.songs enable row level security;
 alter table public.playlists enable row level security;
 alter table public.playlist_songs enable row level security;
@@ -148,6 +149,11 @@ alter table public.listening_history enable row level security;
 alter table public.listening_rooms enable row level security;
 alter table public.room_members enable row level security;
 alter table public.uploads enable row level security;
+
+drop policy if exists "artists readable by authenticated" on public.artists;
+create policy "artists readable by authenticated" on public.artists for select to authenticated using (true);
+drop policy if exists "albums readable by authenticated" on public.albums;
+create policy "albums readable by authenticated" on public.albums for select to authenticated using (true);
 
 drop policy if exists "profiles visible to authenticated" on public.profiles;
 create policy "profiles visible to authenticated" on public.profiles for select to authenticated using (true);
@@ -189,7 +195,7 @@ create policy "hosts create rooms" on public.listening_rooms for insert to authe
 drop policy if exists "hosts update rooms" on public.listening_rooms;
 create policy "hosts update rooms" on public.listening_rooms for update to authenticated using (host_id = auth.uid()) with check (host_id = auth.uid());
 drop policy if exists "members read room membership" on public.room_members;
-create policy "members read room membership" on public.room_members for select to authenticated using (user_id = auth.uid() or exists (select 1 from public.listening_rooms r where r.id = room_id and r.host_id = auth.uid()));
+create policy "members read room membership" on public.room_members for select to authenticated using (user_id = auth.uid());
 drop policy if exists "users join as themselves" on public.room_members;
 create policy "users join as themselves" on public.room_members for insert to authenticated with check (user_id = auth.uid());
 drop policy if exists "users leave own rooms" on public.room_members;

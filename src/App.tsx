@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Activity, Album, ArrowDownToLine, AudioLines, Check, ChevronDown, CircleHelp,
-  Compass, Disc3, Heart, Home, Library, ListMusic, LogIn, Menu, MoreHorizontal,
-  Music2, Pause, Play, Plus, Radio, Search, Settings2, Share2, SkipBack,
-  SkipForward, SlidersHorizontal, Sparkles, Upload, Users, Volume2, X
+  Activity, AudioLines, ChevronDown, Compass, Disc3, Heart, Home, Library,
+  ListMusic, LogIn, Menu, Music2, Pause, Play, Plus, Radio, Search, Settings2,
+  Share2, SkipBack, SkipForward, Sparkles, Upload, Users, Volume2, X
 } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 
